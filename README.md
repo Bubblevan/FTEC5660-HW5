@@ -108,4 +108,84 @@ questions and the desks' answers were written for this course.
 
 ## Homework 5 solution
 
-(Write your report here: see the handout.)
+### Task 2 report
+
+#### Design of the loop
+
+The implementation keeps the provided evaluation, call counting, file writing and grading regions unchanged. All changes are inside `improve()`, `answer()` and the two instruction/prompt constants. The loop is the required Pattern 16 reflection cycle, with six additions that improve reliability or cost without reading the test set or any extra files.
+
+```mermaid
+flowchart TD
+    I[INITIAL_INSTRUCTIONS] --> C0[Score on check, 100 calls]
+    C0 --> L[Score on learn, 80 calls, cached]
+    L --> E[Balanced errors + positive controls]
+    E --> O[Optimizer LLM rewrites instructions, 1 call]
+    O --> C[Score candidate on check, 100 calls]
+    C -->|>= incumbent + 1 question| A[Accept, invalidate learn cache]
+    C -->|otherwise| R[Reject, reuse learn cache, feed failure reason back]
+    A --> S{100%, budget or time limit?}
+    R --> S
+    S -->|no| E
+    S -->|yes| B[best_instructions.txt + history.csv + results.csv]
+```
+
+| Module | Implementation | Purpose |
+| --- | --- | --- |
+| PAL | `answer()` asks for `{"formula": "..."}` and evaluates it with the provided `calc()`; a numeric `answer` field or a bare number is a fallback | The model chooses the row, year, sign and convention; `calc()` does the arithmetic, removing rounding and computation errors. Still one model call per question. |
+| Category-balanced sampling | `_balanced_examples()` buckets learn rows by question wording and round-robins up to 24 errors and 12 controls | Prevents the optimizer from fitting only the largest error family. |
+| Positive controls | Correct learn examples are included next to the errors | Preserves rules that already work, so fixing one convention does not break another. |
+| Hill climbing | A candidate is kept only if check accuracy improves by at least one question (`100/len(check)`) | Blocks regressions from an over-general rewrite. |
+| Incumbent cache | On rejection the previous learn evaluation is reused; only an accepted candidate invalidates it | Saves 80 calls per rejected round. |
+| Early stopping | Stop at 100% check, at the call ceiling, or after an 18-minute soft limit | Preserves budget and leaves time for the fixed final test. |
+
+The `ANSWER_FORMAT` and `OPTIMIZER_SYSTEM` prompts deliberately say "infer conventions from the supplied examples" and forbid hard-coded values, company names and rounding, so the same code can learn a different desk's house style.
+
+#### Call budget and runtime
+
+Worst case with five rounds, from the provided 80 learn and 100 check questions:
+
+| Stage | Maximum calls |
+| --- | ---: |
+| Initial check evaluation | 100 |
+| Five learn evaluations | 400 |
+| Five optimizer rewrites | 5 |
+| Five candidate check evaluations | 500 |
+| **Improve total** | **1,005** |
+| Allowed limit | 1,500 |
+| Remaining headroom | 495 |
+
+Actual run (one round only, because the candidate reached 100% and early stopping fired):
+
+| Stage | Calls |
+| --- | ---: |
+| Initial check | 100 |
+| Learn evaluation | 80 |
+| Optimizer rewrite | 1 |
+| Candidate check | 100 |
+| **Total in `improve()`** | **281** |
+
+The run made 281 calls with 255,728 input and 71,626 output tokens and finished in 1.1 minutes. The 18-minute soft threshold was never approached. A rejected candidate would have reused the cached learn results, so a multi-round run would have cost less than the 1,005 worst case. The final test uses a separate model instance with its own limit.
+
+#### Results
+
+| Round | Check score | Best check | Kept | Calls | Reason |
+| --- | ---: | ---: | --- | ---: | --- |
+| 0 | 55.0% | 55.0% | yes | 100 | initial baseline |
+| 1 | 100.0% | 100.0% | yes | 281 | improved check score |
+
+The final test score is **100/100 (100.0%)**, with no incorrect rows in `results.csv`. The learned instructions infer six conventions from the labelled learn examples: signed percent change for "change", CAGR for multi-year "growth", an absolute difference in original units for "by how much", an arithmetic mean for "average", a plain quotient for "ratio", and a percentage-point difference for "share" changes. These are conclusions drawn from the examples, not rules copied from the desk's test answers.
+
+The runner generated `best_instructions.txt`, `history.csv` and `results.csv` as expected.
+
+#### Verification
+
+- Python syntax check passed.
+- The regions marked "Everything below is provided" were kept verbatim.
+- Simulated tests confirmed that the loop accepts an improved candidate, rejects a regression, stops at a perfect score, and that formula evaluation shares the call counter correctly.
+- No Harbour-specific formula is hard-coded; the test set and its answers are never read by `improve()`; no custom API client was introduced.
+- The earlier report noted that a real DeepSeek end-to-end run had not yet been done. This run closes that gap: the preflight call and the full 281-call experiment both succeeded against the configured `deepseek-v4-flash` endpoint.
+
+### Task 3 reflection
+
+The English reflection is available as a [PDF](task3_reflection.pdf), with the [Markdown source](task3_reflection.md). It uses the same layout as the HW4 submission.
+
