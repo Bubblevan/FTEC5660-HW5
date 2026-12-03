@@ -20,7 +20,7 @@ SOURCE = ROOT / "task3_reflection.md"
 TARGET = ROOT / "task3_reflection.pdf"
 
 DEFAULT_SUBTITLE = (
-    "A reflection on the self-improving loop, its design choices, and its limits."
+    "Guidelines for human-AI collaboration: judgment, evidence, feedback, and independence."
 )
 
 INK_DARK = (0.090196, 0.196078, 0.301961)
@@ -100,7 +100,11 @@ def build_pdf() -> None:
 
     # Title, subtitle and separator.
     pdf.setFillColorRGB(*INK_DARK)
-    pdf.setFont("Helvetica-Bold", 22)
+    title_size = 22
+    title_width = pdf.stringWidth(title, "Helvetica-Bold", title_size)
+    if title_width > CONTENT_WIDTH:
+        title_size *= CONTENT_WIDTH / title_width
+    pdf.setFont("Helvetica-Bold", title_size)
     pdf.drawString(LEFT, TITLE_Y, title)
     pdf.setFillColorRGB(*SLATE)
     pdf.setFont("Helvetica", 9)

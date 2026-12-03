@@ -1,21 +1,21 @@
-# Task 3 Reflection
+# Task 3 Reflection: Guidelines for Human–AI Collaboration
 
-### Why PAL was the most useful decision
+### 1. Delegate execution, not judgment
 
-The most useful decision was PAL. Asking for an expression instead of a final number turns the model's job into selecting the correct row, year, sign and convention, while `calc()` produces an exact value. That matters for a desk whose tolerance is 0.5%: a model can understand the convention perfectly and still lose a question by rounding three dollars. Keeping a numeric fallback means a case that cannot be expressed as a formula is not automatically lost, and one call per question keeps the budget predictable.
+An ideal human–AI partnership should combine the efficiency of AI with human judgment and responsibility. AI agents can help us write code, conduct experiments, and explore alternative solutions, but humans should remain responsible for defining objectives, evaluating evidence, and making final decisions.
 
-### Balanced evidence and positive controls
+### 2. Understand before trusting
 
-The second useful decision was to show the optimizer both errors and correct examples, balanced across question families. The initial instructions scored 55% on check, and the single rewrite reached 100%. The optimizer did not discover one clever trick; it inferred a small set of conventions covering all six wording families at once. Positive controls are the reason I trust that result: without them, a rewrite that fixes "change" could easily have overwritten a rule that "average" already used correctly. Hill climbing then made the acceptance decision on data rather than on the optimizer's confidence, so a plausible but worse rewrite would have been thrown away.
+During my participation in the AI Apart Sprint, I realized that automated research can produce technically sophisticated results without necessarily answering the original research question. We should understand the assumptions, evaluation methods, and limitations behind an agent's output rather than accepting its conclusions simply because they appear convincing.
 
-### What one round did not test
+### 3. Make feedback measurable
 
-Early stopping ended the run after one accepted round. That is a good outcome, but it also means several mechanisms were designed for rounds that never happened. The incumbent cache and the rejection feedback loop are untested on real data here; they were only exercised in the simulated tests. I would not claim the private desk will also converge in one round. It has a different house style, and the grade is on the loop, not on these six rules. The loop re-infers conventions from its own labelled learn set, but if that set is noisier or its question families are distributed differently, more rounds will be needed and the cached-rejection path becomes the important one.
+This homework demonstrates how AI can improve through feedback, experimentation, and validation. A useful principle for human–AI collaboration is to judge proposed improvements by measurable outcomes rather than confidence or presentation. When a modification performs worse, we should be willing to reject it and reconsider our assumptions.
 
-### The main weakness: resolution
+### 4. Preserve independent thinking
 
-The main weakness is resolution. The check set has 100 questions, so the hill-climbing margin is a single question; a one-question gain may be noise rather than a better rule. Temperature 0 makes this mostly repeatable, but the earlier HW4 experience showed that API generation is not perfectly deterministic, so a borderline candidate could be accepted or rejected by chance. I would keep the same margin but confirm a borderline improvement on a second scoring pass, or hold out a slice of learn for confirmation, if I built a second version. The 18-minute soft stop is also only a guardrail: it is checked between rounds, not during a batch, so one in-flight group of requests can still overrun it. PAL has a similar boundary: it assumes the answer is expressible as arithmetic over displayed numbers, and a desk convention that depends on narrative text would fall back to the weaker numeric path.
+AI should reduce repetitive work without replacing the intellectual effort required for learning. I should continue practicing programming, mathematical reasoning, and critical analysis independently, especially when these skills are necessary for identifying mistakes made by AI. The goal is not merely to complete more tasks, but to become more capable of solving unfamiliar problems.
 
-### Why there is no second version
+### 5. Use AI to expand human agency
 
-I did not write a second version. With 100% on the public test, a v2 would be optimizing for a result that cannot be measured better here, and it would risk damaging the generality that the private desk grades. The honest limitation is that this is one run on one desk: I cannot guarantee 85% or any specific score on the private set. What I can say is that the loop stays inside the 1,500-call limit, never touches the test data, keeps the provided code boundaries intact, and learns its rules only from the labelled examples the caller gives it.
+Building AI agents has encouraged me to become more systematic, patient, and accountable. Instead of pursuing impressive results alone, I want to develop the habit of documenting failures, acknowledging uncertainty, and taking responsibility for the systems I create. Successful human–AI collaboration should ultimately make humans more knowledgeable, independent, and capable of meaningful choices.
